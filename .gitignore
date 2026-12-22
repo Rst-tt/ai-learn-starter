@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# 本轮验收用的临时产物
+/out/
+/smoke-workspace/

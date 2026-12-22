@@ -1,0 +1,6 @@
+pypdf>=5
+pillow>=10
+
+# 可选：节前地图/章末导图导出 PNG（不装也能用，只是导图只有 HTML）
+# pip install playwright
+# playwright install chromium

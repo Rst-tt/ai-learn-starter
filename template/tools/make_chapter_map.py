@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""知识点树 → 章末导图（单文件 HTML，可选 2 倍 PNG）。
+
+输入是一份 JSON（格式见 examples/ch26_map.json）：
+
+    {
+      "title": "第 26 章 波粒二象性",
+      "subtitle": "四节 29 个知识点",
+      "slug": "ch26-map",
+      "sections": [
+        {"name": "26.1 黑体辐射与能量子", "pdf": "PDF 213-217",
+         "leaves": ["基尔霍夫定律 e/a=c(λ,T)：黑体吸收最强，同温辐射也最强", "..."]}
+      ]
+    }
+
+质量线（脚本不管，你自己守）：
+  · 每节 5–9 个叶子，叶子必须是**可考的具体点**（定理/公式/实验/易错）；
+  · 禁止只写到节名，禁止"本节主要内容"这种空话。
+
+用法：
+    python make_chapter_map.py --json ch26.json --out "…/第26章 思维导图.html" --scale 2
+
+`--scale 2` 时若装了 Playwright（pip install playwright && playwright install chromium）
+会顺手导出同名 .png；没装会提示跳过，HTML 照样能用（浏览器打开 → 自己截图）。
+"""
+
+import argparse
+import json
+import os
+import sys
+import unicodedata
+
+ROOT_W, ROOT_H = 200, 84
+SEC_W, SEC_H = 204, 46
+BUS1, BUS2 = 268, 520
+BULLET_X, TEXT_X, TEXT_MAX = 548, 560, 356
+LEAF_H, LEAF_GAP, BAND_GAP = 32, 8, 26
+TOP, PAD_BOTTOM = 56, 40
+VIEW_W = 972
+
+
+def text_width(text, size):
+    """粗估渲染宽度：全角 1em、半角 0.6em。"""
+    total = 0.0
+    for ch in text:
+        wide = unicodedata.east_asian_width(ch) in ("W", "F", "A") and ord(ch) > 0x2000
+        total += 1.0 if wide else 0.6
+    return total * size
+
+
+def build(data):
+    sections = data["sections"]
+    rows, sec_pos = [], []
+    y = TOP
+    for sec in sections:
+        first = y
+        for leaf in sec["leaves"]:
+            if text_width(leaf, 12) > TEXT_MAX:
+                print(f"  ! 文字可能溢出（{text_width(leaf, 12):.0f}px > {TEXT_MAX}）: {leaf}")
+            rows.append((leaf, y + LEAF_H // 2))
+            y += LEAF_H + LEAF_GAP
+        last = y - LEAF_GAP
+        sec_pos.append((sec, (first + last) // 2, first, last))
+        y += BAND_GAP
+
+    total_h = y + PAD_BOTTOM
+    n_leaves = len(rows)
+    root_cy = (sec_pos[0][1] + sec_pos[-1][1]) // 2
+
+    title = data.get("title", "章末导图")
+    subtitle = data.get("subtitle") or f"{len(sections)} 节 {n_leaves} 个知识点"
+    slug = data.get("slug", "chapter-map")
+
+    out = []
+    a = out.append
+    a("<!DOCTYPE html>")
+    a('<html lang="zh-CN">')
+    a("<head>")
+    a('  <meta charset="UTF-8">')
+    a('  <meta name="viewport" content="width=device-width, initial-scale=1.0">')
+    a(f"  <title>{title} · 章末导图</title>")
+    a('  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif&display=swap" rel="stylesheet">')
+    a("  <style>")
+    a("    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }")
+    a("    :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --soft:#5a6580; --accent:#bf4520;")
+    a("      --sans:'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;")
+    a("      --mono:'Geist Mono',ui-monospace,monospace; }")
+    a("    body { font-family:var(--sans); background:var(--paper); color:var(--ink);")
+    a("      min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:3rem 2rem; }")
+    a("    .frame { max-width:1200px; width:100%; }")
+    a("    .diagram-container { width:100%; overflow-x:auto; }")
+    a("    .eyebrow { font-family:var(--mono); font-size:0.66rem; font-weight:500; letter-spacing:0.18em;")
+    a("      text-transform:uppercase; color:var(--muted); margin-bottom:0.5rem; }")
+    a("    h1 { font-family:'Instrument Serif','Noto Serif SC',serif; font-size:clamp(1.5rem,2.4vw + 0.75rem,2rem);")
+    a("      font-weight:400; letter-spacing:-0.02em; color:var(--ink); margin-bottom:0.4rem; }")
+    a("    .sub { font-size:0.8rem; color:var(--muted); margin-bottom:1.5rem; }")
+    a(f"    svg {{ width:100%; min-width:{VIEW_W}px; display:block; }}")
+    a("    @media print { .diagram-container { overflow-x:visible; } svg { min-width:0; } }")
+    a("  </style>")
+    a("</head>")
+    a("<body>")
+    a('  <div class="frame">')
+    a('    <p class="eyebrow">CHAPTER MAP</p>')
+    a(f"    <h1>{title}</h1>")
+    a(f'    <p class="sub">{subtitle}；讲的时候讲箭头（谁逼出了谁），不许念节点。</p>')
+    a('    <div class="diagram-container">')
+    a(f'      <svg viewBox="0 0 {VIEW_W} {total_h}" xmlns="http://www.w3.org/2000/svg" role="img"')
+    a(f'           aria-labelledby="{slug}-title {slug}-desc">')
+    a(f'        <title id="{slug}-title">{title} 章末导图</title>')
+    a(f'        <desc id="{slug}-desc">根节点为{title}，{len(sections)} 个节展开到共 {n_leaves} 个知识点。</desc>')
+    a('        <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">')
+    a('          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker></defs>')
+    a('        <rect width="100%" height="100%" fill="#f5f5f5"/>')
+
+    # 连线（先画线，后画节点）
+    a(f'        <line x1="{ROOT_W + 40}" y1="{root_cy}" x2="{BUS1}" y2="{root_cy}" stroke="#4f5d75" stroke-width="1"/>')
+    a(f'        <line x1="{BUS1}" y1="{sec_pos[0][1]}" x2="{BUS1}" y2="{sec_pos[-1][1]}" stroke="#4f5d75" stroke-width="1"/>')
+    for sec, cy, first, last in sec_pos:
+        a(f'        <line x1="{BUS1}" y1="{cy}" x2="292" y2="{cy}" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>')
+        a(f'        <line x1="{292 + SEC_W}" y1="{cy}" x2="{BUS2}" y2="{cy}" stroke="#4f5d75" stroke-width="1"/>')
+        a(f'        <line x1="{BUS2}" y1="{first}" x2="{BUS2}" y2="{last}" stroke="#4f5d75" stroke-width="1"/>')
+        for leaf, ly in rows:
+            if first <= ly <= last:
+                a(f'        <line x1="{BUS2}" y1="{ly}" x2="{BULLET_X}" y2="{ly}" stroke="#4f5d75" stroke-width="1"/>')
+
+    # 叶子
+    for leaf, ly in rows:
+        a(f'        <circle cx="{BULLET_X}" cy="{ly}" r="2" fill="#4f5d75"/>')
+        a(f'        <text x="{TEXT_X}" y="{ly + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
+        a(f'              font-size="12" font-weight="400" fill="#2d3142">{leaf}</text>')
+
+    # 节
+    for sec, cy, first, last in sec_pos:
+        a(f'        <rect x="292" y="{cy - SEC_H // 2}" width="{SEC_W}" height="{SEC_H}" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>')
+        a(f'        <text x="304" y="{cy - 1}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="12" font-weight="600" fill="#2d3142">{sec["name"]}</text>')
+        a(f'        <text x="304" y="{cy + 15}" font-family="\'Geist Mono\', monospace" font-size="9" fill="#5a6580">{sec.get("pdf", "")}</text>')
+
+    # 根（唯一强调色）
+    a(f'        <rect x="40" y="{root_cy - ROOT_H // 2}" width="{ROOT_W}" height="{ROOT_H}" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>')
+    a(f'        <text x="56" y="{root_cy + 2}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="13" font-weight="600" fill="#2d3142">{title}</text>')
+    a(f'        <text x="56" y="{root_cy + 24}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="12" font-weight="500" fill="#5a6580">{n_leaves} 个知识点</text>')
+
+    a("      </svg>")
+    a("    </div>")
+    a("  </div>")
+    a("</body>")
+    a("</html>")
+    return "\n".join(out) + "\n", total_h
+
+
+def export_png(html_path, png_path, scale):
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("  （没装 Playwright，跳过 PNG。要 2 倍 PNG：pip install playwright && playwright install chromium）")
+        return False
+    url = "file:///" + os.path.abspath(html_path).replace("\\", "/")
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(device_scale_factor=scale, viewport={"width": 1100, "height": 900})
+            page.goto(url)
+            page.wait_for_timeout(600)
+            page.locator("svg").first.screenshot(path=png_path)
+            browser.close()
+        print(f"  写了 {png_path}（{scale} 倍）")
+        return True
+    except Exception as e:  # 浏览器没装等情况
+        print(f"  （PNG 导出失败：{e}；HTML 照样可用）")
+        return False
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    ap = argparse.ArgumentParser(description="知识点 JSON → 章末导图 HTML(+PNG)")
+    ap.add_argument("--json", required=True, help="知识点树 JSON")
+    ap.add_argument("--out", required=True, help="输出 HTML 路径")
+    ap.add_argument("--scale", type=float, default=2.0, help="PNG 倍数（默认 2，Obsidian 嵌图用）")
+    ap.add_argument("--no-png", action="store_true", help="只出 HTML")
+    args = ap.parse_args()
+
+    with open(args.json, encoding="utf-8") as f:
+        data = json.load(f)
+
+    html, height = build(data)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as f:
+        f.write(html)
+    print(f"写了 {args.out}（高 {height}px，{sum(len(s['leaves']) for s in data['sections'])} 个知识点）")
+
+    if not args.no_png:
+        png = os.path.splitext(args.out)[0] + ".png"
+        export_png(args.out, png, args.scale)
+
+
+if __name__ == "__main__":
+    main()

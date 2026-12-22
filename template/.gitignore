@@ -1,0 +1,11 @@
+# 用户自己的教材、页图不进 git
+*.pdf
+pages/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

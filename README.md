@@ -1,0 +1,185 @@
+# ai-learn-starter
+
+**把 AI 变成你的私教：丢一本教材 PDF 进去，它按一套固定教法讲、出题、验收，把笔记和进度写进 Obsidian。**
+
+> 当前版本：**v0.1**（核心闭环：安装 → 加书 → 讲课 → 写进度）
+> 作者：[Rst-tt](https://github.com/Rst-tt) · MIT License · 中文
+
+这不是「AI 帮你总结教材」。它是一套**会坚持教到底**的家教规矩：书上的内容一点不少地搬，一碰到抽象处就当场讲人话；先做题再给答案；学没学完由验收说了算；每节课的笔记和进度都留在你自己的电脑里。
+
+---
+
+## v0.1 能做什么
+
+- ✅ 一条命令建好一个同款**自学工作区**（Windows / macOS 的 Python 3.9+）
+- ✅ 装到 **DSH、Claude Code、Codex**（也可以只靠工作区里的 `AGENTS.md` / `CLAUDE.md`，不装技能）
+- ✅ **加书**：把 PDF 登记成教材，AI 读目录 → 写这本书的「书卡」（章节 ↔ PDF 页）→ 填科目首页
+- ✅ **讲课**：节前地图 → 边搬边译 → 大白话四步 + 举例四件套 → 裁书上的图 → 先做题再给答案
+- ✅ **验收**：一次出 3–5 题（默认），或按科目约定用教材课后原题验收
+- ✅ **写盘**：`进度.md`、`主干台账.md`、该节笔记、`00 首页.md` 一起更新
+- ✅ **章末串联**：800–1200 字因果链 + 知识点导图三件套 + 学生复述
+- ✅ 自带一本 12 页的**演示讲义**《微积分小讲义》，用来试「加书 → 讲课」
+
+## v0.1 还没做（路线图）
+
+- ⏳ **每晚整理网页会话**（把手机 DeepSeek / 千问里问过的问题，自动整理成复习笔记）→ v0.2
+- ⏳ **每周提醒复习**（自动生成本周复习单 / 抽问）→ v0.2
+- ⏳ 口播视频教程（等上面两个做完再录）
+- ⏳ macOS 实机验证（代码按跨平台写，本轮只在 Windows 上验收）
+
+---
+
+## 快速开始（约 5 分钟）
+
+需要：Python 3.9+、一个 AI 客户端（DSH / Claude Code / Codex 任一）、可选 Obsidian（看笔记）。
+
+```powershell
+# 1. 下载（或直接点 GitHub 的 Download ZIP 解压）
+git clone https://github.com/Rst-tt/ai-learn-starter
+cd ai-learn-starter
+
+# 2. 装依赖（pypdf + pillow）
+pip install -r requirements.txt
+
+# 3. 建工作区（路径换成你想放的）
+python bootstrap.py --root "E:\study"
+# macOS：python3 bootstrap.py --root ~/study
+```
+
+`bootstrap.py` 会：
+
+1. 把 `template/` 复制成你的工作区（已有的文件不会覆盖）；
+2. 自动检测 DSH / Claude Code / Codex 并安装 `study-tutor`、`add-book` 两个技能；
+3. 打印下一步。
+
+然后：
+
+1. **用 AI 客户端打开工作区**：DSH 里把工作区切到 `E:\study`；Claude Code / Codex 就在 `E:\study` 目录里启动。
+2. **加书**：把教材 PDF 放进工作区（或任意位置），对 AI 说：
+
+   ```
+   加书：E:\study\books\我的教材.pdf  科目：微积分
+   ```
+
+   或者先用仓库里的演示讲义试：
+
+   ```
+   加书：E:\ai-learn-starter\examples\demo-book\微积分小讲义.pdf  科目：微积分
+   ```
+
+   （这个路径以你 clone 的位置为准。AI 会按 `加书指南.md` 读目录、写书卡。）
+3. 等 AI 说「登记好了，可以开始讲第 1 章了」，然后：
+
+   ```
+   开始讲第 1 章
+   ```
+
+4. 装 Obsidian 后，用「打开文件夹作为库」打开 `E:\study\笔记库\微积分` 看笔记。
+
+> **不加 skill 也能用**：工作区里的 `AGENTS.md` / `CLAUDE.md` 会告诉 AI 先读 `授课协议.md` 和 `进度.md`。技能只是让它更容易被触发。
+
+### 我只有普通 AI 聊天窗口，没有这些客户端？
+
+v0.1 是围绕「能读你工作区文件的 AI 代理」设计的（DSH / Claude Code / Codex）。普通聊天窗口不能自己切页、写进度文件，体验会差很多——不是 v0.1 的支持范围。
+
+---
+
+## 它是怎么运作的
+
+```text
+你：加书 → 开始讲 1.1 → 这块没懂 → 学完了，抽我
+AI（按 AGENTS.md + 授课协议.md）：读目录 → 节前地图 → 边搬边译 → 出题 → 批改 → 写盘
+产物：笔记库/<科目>/...  +  进度.md  +  主干台账.md  +  书籍/<科目>/<书-id>.md（书卡）
+```
+
+仓库由四层组成：
+
+| 层 | 文件 | 干什么 |
+|---|---|---|
+| **安装器** | `bootstrap.py` | 建工作区、装 skills、检查环境 |
+| **工作区模板** | `template/` | 你实际每天用的东西：`AGENTS.md`、`授课协议.md`、`加书指南.md`、`进度.md`、`tools/`、`assets/`、`笔记库/` 骨架 |
+| **技能** | `skills/study-tutor/`、`skills/add-book/` | 给 DSH / Claude Code / Codex 自动触发的入口 |
+| **文档 / 示例 / 测试** | `README.md`、`examples/demo-book/`、`tests/smoke_test.py` | 看得懂、试得了、可验证 |
+
+完整的目录结构：
+
+```text
+ai-learn-starter/
+├─ README.md              ← 你正在看的
+├─ LICENSE                MIT
+├─ requirements.txt       pypdf + pillow
+├─ bootstrap.py           一条命令建工作区 + 装 skills
+├─ docs/
+│  ├─ 计划书-v0.1.md       v0.1 的范围与验收
+│  └─ ROADMAP.md           v0.2 要做的
+├─ skills/
+│  ├─ study-tutor/SKILL.md
+│  └─ add-book/SKILL.md
+├─ template/              → 被复制进你的工作区
+│  ├─ AGENTS.md  CLAUDE.md  授课协议.md  加书指南.md  工作流.md
+│  ├─ 进度.md  主干台账.md  问题清单.md
+│  ├─ tools/  books.py  pdfpages.py  pdfcrop.py  make_section_map.py  make_chapter_map.py
+│  ├─ assets/ 节笔记模板.md  导图卡片模板.md  科目模板/
+│  ├─ books/  ← 教材 PDF 放这里
+│  └─ .gitignore
+├─ examples/demo-book/    自写演示讲义《微积分小讲义》+ 书卡样例 + 节前地图 JSON
+└─ tests/smoke_test.py    端到端冒烟测试
+```
+
+---
+
+## 加书：AI 会做什么
+
+1. `python tools/books.py add "<PDF>" --subject "<科目>" --title "<书名>"`
+   → 复制到 `books/<科目>/<书-id>.pdf`、写 `books.json`、建 `笔记库/<科目>/`、生成书卡占位
+2. `python tools/pdfpages.py --book <书-id> --info`
+   → 看页数、有没有文字层、是扫描图还是文字 PDF
+3. 读目录：`--range 1-12 --out pages/toc`（扫描图）或 `--text --range 1-12`（文字层）
+4. 写书卡 `书籍/<科目>/<书-id>.md`：**PDF 页 = 印刷页 + N**，每章每节的 PDF 页码
+5. 填 `笔记库/<科目>/00 首页.md` 的目录
+6. 切第 1 章开头那页核对（`--scale 2` 看糊图）→ `books.py ready <id>` → 告诉你可以开讲了
+
+细节见工作区里的 `加书指南.md`。
+
+## 常用命令
+
+```bash
+python tools/books.py list
+python tools/books.py pending
+python tools/pdfpages.py --book <id> --range 3-8 --out pages/1.1
+python tools/pdfpages.py --book <id> --text --range 1-12 --out pages/toc.txt
+python tools/pdfcrop.py --book <id> --page 12 --box 10,20,90,60 --out 图/图1.1.png --scale 2 --trim
+python tools/make_section_map.py --json 图/节前地图-1.1.json --out 图/节前地图-1.1.html --scale 2
+```
+
+多数时候**不用你敲命令**——直接跟 AI 说就行。
+
+## 环境与已知限制（v0.1）
+
+- **Python 3.9+**；`pip install -r requirements.txt` 装 `pypdf` 和 `pillow`。
+  - 内嵌 JPEG 的扫描件切页不依赖它们也可以，但 `books.py` 看页数/文字层、`pdfcrop.py` 裁图、CCITT 扫描件需要它们。
+- **扫描书靠视觉模型看页图**：你的 AI 客户端选的模型要能看图。纯文字 PDF 走 `--text`，不需要看图。
+- **节前地图 / 章末导图的 PNG** 需要可选的 `playwright`（`pip install playwright && playwright install chromium`）。没装时脚本会输出 HTML；AI 会先用文字版/HTML 讲，并说明待补。
+- **Windows 已实测**（Python 3.13）。**macOS 按跨平台写，未实机验证**——遇到问题请开 issue。
+- v0.1 **不包含**每晚整理网页会话、每周提醒复习、口播视频。
+- 只处理 PDF 教材；暂不支持网页教材、纯手写笔记 OCR。
+- 请只使用你有权使用的教材：仓库不含任何教材扫描件；你的 `books/` 与 `pages/` 不会进 git（`.gitignore` 已忽略）。
+- 规则是从真实自学里长出来的：不合你的习惯就改 `授课协议.md`，那是你的家教。
+
+## 自测
+
+```bash
+python tests/smoke_test.py
+```
+
+会在临时目录里真的跑一遍：bootstrap → 加示例书 → 填书卡 → ready → 切页 → 裁图 → 节前地图 → 幂等重跑。
+
+## 参与 / 反馈
+
+- 发现 bug 或想加功能：开 [Issue](https://github.com/Rst-tt/ai-learn-starter/issues)。
+- 想改规则/加课程方案：欢迎 PR。
+- 这个仓库的 `study-tutor` 前身是一套给自家人用的 skill；v0.1 把它重构成了任何人都能装的起始包。
+
+## License
+
+[MIT](LICENSE) © 2026 Rst-tt
