@@ -5,7 +5,7 @@
     python bootstrap.py                          # 建到 ~/ai-learn-workspace
     python bootstrap.py --root "E:\\study"       # 自己指定位置
     python bootstrap.py --check                  # 只检查环境，不写文件
-    python bootstrap.py --root ... --skills-dir D:\my-skills   # 只装到指定 skills 目录
+    python bootstrap.py --root ... --skills-dir D:/my-skills   # 只装到指定 skills 目录
 
 做的事：
   1) 把 template/ 复制成你的工作区（已存在的文件默认不覆盖）
