@@ -31,6 +31,7 @@ JSON 格式：
 import argparse
 import json
 import os
+import re
 import sys
 import unicodedata
 
@@ -184,6 +185,19 @@ def export_png(html, png, scale):
         return False
 
 
+def write_svg(html, html_path):
+    """把内联 SVG 抽成独立 .svg；Obsidian 能直接嵌 SVG（没 Playwright 时的退路）。"""
+    m = re.search(r"<svg\b.*?</svg>", html, re.S)
+    if not m:
+        print("  （没找到 <svg>，跳过 .svg）")
+        return None
+    p = os.path.splitext(html_path)[0] + ".svg"
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        f.write(m.group(0) + "\n")
+    print(f"  写了 {p}（Obsidian 能嵌；没 Playwright 也能看导图）")
+    return p
+
+
 PLAIN_BAD = set("=≥≤Δħλθνψ∂∫∝≈±√²³^_")
 
 
@@ -223,6 +237,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     open(args.out, "w", encoding="utf-8", newline="\n").write(html)
     print(f"写了 {args.out}（高 {h}px）")
+    write_svg(html, args.out)
     if not args.no_png:
         export_png(args.out, os.path.splitext(args.out)[0] + ".png", args.scale)
 

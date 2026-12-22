@@ -9,7 +9,7 @@
 
 做的事：
   1) 把 template/ 复制成你的工作区（已存在的文件默认不覆盖）
-  2) 把 skills/ 下的四个技能（study-tutor、add-book、web-question-inbox、weekly-review）装到检测到的客户端 skills 目录
+  2) 把 skills/ 下的五个技能（study-tutor、add-book、web-question-inbox、weekly-review、diagram-design）装到检测到的客户端 skills 目录
      （DSH: $DSH_HOME/skills 或 ~/.dsh/skills；Claude Code: ~/.claude/skills；Codex: ~/.codex/skills）
   3) 打印下一步
 
@@ -115,7 +115,7 @@ def install_skills(targets, force=False):
         except OSError as exc:
             print(f"  ! {name}: 建不了 {skills_dir}：{exc}")
             continue
-        for skill in ("study-tutor", "add-book", "web-question-inbox", "weekly-review"):
+        for skill in ("study-tutor", "add-book", "web-question-inbox", "weekly-review", "diagram-design"):
             src = SKILLS / skill
             if not src.is_dir():
                 print(f"  ! 缺 skill：{src}")

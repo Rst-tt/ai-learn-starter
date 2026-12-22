@@ -23,7 +23,7 @@
 质量线（脚本不管，你自己守；详见 授课协议.md 第十节）：
   · 导图必须是**层级树**：根 → 节 → 类别 → 子类 → 叶子，该分层就继续分；
   · 同一父节点下不许把「类别」和「该类别的例子」并列压在同一层；
-  · 叶子 = 一个可单独默写 / 考查的点，中英对照（中文在前）；一条只写一个点；
+  · 叶子 = 一个可单独默写 / 考查的点；语言类做中英对照（中文在前），数学 / 物理等用教材译名；一条只写一个点；
   · 禁止只写到节名，禁止"本节主要内容"这种空话；不许用省略号省内容。
 
 `sections[].leaves` 是平铺叶子；想分层就改用 `groups`：
@@ -38,8 +38,10 @@
 """
 
 import argparse
+import html
 import json
 import os
+import re
 import sys
 import unicodedata
 
@@ -59,6 +61,10 @@ def text_width(text, size):
         wide = unicodedata.east_asian_width(ch) in ("W", "F", "A") and ord(ch) > 0x2000
         total += 1.0 if wide else 0.6
     return total * size
+
+
+def esc(s):
+    return html.escape(str(s), quote=False)
 
 
 def count_leaves(node):
@@ -120,7 +126,7 @@ def build(data):
     a("<head>")
     a('  <meta charset="UTF-8">')
     a('  <meta name="viewport" content="width=device-width, initial-scale=1.0">')
-    a(f"  <title>{title} · 章末导图</title>")
+    a(f"  <title>{esc(title)} · 章末导图</title>")
     a('  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif&display=swap" rel="stylesheet">')
     a("  <style>")
     a("    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }")
@@ -143,13 +149,13 @@ def build(data):
     a("<body>")
     a('  <div class="frame">')
     a('    <p class="eyebrow">CHAPTER MAP</p>')
-    a(f"    <h1>{title}</h1>")
-    a(f'    <p class="sub">{subtitle}；讲的时候讲箭头（谁逼出了谁），不许念节点。</p>')
+    a(f"    <h1>{esc(title)}</h1>")
+    a(f'    <p class="sub">{esc(subtitle)}；讲的时候讲箭头（谁逼出了谁），不许念节点。</p>')
     a('    <div class="diagram-container">')
     a(f'      <svg viewBox="0 0 {VIEW_W} {total_h}" xmlns="http://www.w3.org/2000/svg" role="img"')
     a(f'           aria-labelledby="{slug}-title {slug}-desc">')
-    a(f'        <title id="{slug}-title">{title} 章末导图</title>')
-    a(f'        <desc id="{slug}-desc">根节点为{title}，{len(sections)} 个节展开到共 {n_leaves} 个知识点。</desc>')
+    a(f'        <title id="{slug}-title">{esc(title)} 章末导图</title>')
+    a(f'        <desc id="{slug}-desc">根节点为{esc(title)}，{len(sections)} 个节展开到共 {n_leaves} 个知识点。</desc>')
     a('        <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">')
     a('          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker></defs>')
     a('        <rect width="100%" height="100%" fill="#f5f5f5"/>')
@@ -173,21 +179,21 @@ def build(data):
             tx = TEXT_X + r["depth"] * 14
             a(f'        <circle cx="{bx}" cy="{r["y"]}" r="2" fill="#4f5d75"/>')
             a(f'        <text x="{tx}" y="{r["y"] + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
-            a(f'              font-size="12" font-weight="400" fill="#2d3142">{r["text"]}</text>')
+            a(f'              font-size="12" font-weight="400" fill="#2d3142">{esc(r["text"])}</text>')
         else:
             gx = BULLET_X + r["depth"] * 14
             a(f'        <text x="{gx}" y="{r["y"] + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
-            a(f'              font-size="12" font-weight="600" fill="#4f5d75">{r["text"]}</text>')
+            a(f'              font-size="12" font-weight="600" fill="#4f5d75">{esc(r["text"])}</text>')
 
     # 节
     for sec, cy, first, last in sec_pos:
         a(f'        <rect x="292" y="{cy - SEC_H // 2}" width="{SEC_W}" height="{SEC_H}" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>')
-        a(f'        <text x="304" y="{cy - 1}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="12" font-weight="600" fill="#2d3142">{sec["name"]}</text>')
-        a(f'        <text x="304" y="{cy + 15}" font-family="\'Geist Mono\', monospace" font-size="9" fill="#5a6580">{sec.get("pdf", "")}</text>')
+        a(f'        <text x="304" y="{cy - 1}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="12" font-weight="600" fill="#2d3142">{esc(sec["name"])}</text>')
+        a(f'        <text x="304" y="{cy + 15}" font-family="\'Geist Mono\', monospace" font-size="9" fill="#5a6580">{esc(sec.get("pdf", ""))}</text>')
 
     # 根（唯一强调色）
     a(f'        <rect x="40" y="{root_cy - ROOT_H // 2}" width="{ROOT_W}" height="{ROOT_H}" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>')
-    a(f'        <text x="56" y="{root_cy + 2}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="13" font-weight="600" fill="#2d3142">{title}</text>')
+    a(f'        <text x="56" y="{root_cy + 2}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="13" font-weight="600" fill="#2d3142">{esc(title)}</text>')
     a(f'        <text x="56" y="{root_cy + 24}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif" font-size="12" font-weight="500" fill="#5a6580">{n_leaves} 个知识点</text>')
 
     a("      </svg>")
@@ -220,6 +226,19 @@ def export_png(html_path, png_path, scale):
         return False
 
 
+def write_svg(html, html_path):
+    """把内联 SVG 抽成独立 .svg；Obsidian 能直接嵌 SVG（没 Playwright 时的退路）。"""
+    m = re.search(r"<svg\b.*?</svg>", html, re.S)
+    if not m:
+        print("  （没找到 <svg>，跳过 .svg）")
+        return None
+    p = os.path.splitext(html_path)[0] + ".svg"
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        f.write(m.group(0) + "\n")
+    print(f"  写了 {p}（Obsidian 能嵌；没 Playwright 也能看导图）")
+    return p
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -240,6 +259,7 @@ def main():
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"写了 {args.out}（高 {height}px，{sum(count_leaves(s) for s in data['sections'])} 个知识点）")
+    write_svg(html, args.out)
 
     if not args.no_png:
         png = os.path.splitext(args.out)[0] + ".png"

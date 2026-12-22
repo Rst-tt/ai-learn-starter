@@ -83,6 +83,7 @@ def main():
         "进度.md", "主干台账.md", "问题清单.md",
         "tools/books.py", "tools/pdfpages.py", "tools/pdfcrop.py",
         "tools/make_section_map.py", "tools/make_chapter_map.py",
+        "tools/reminders.py",
         "tools/course_profile.py", "课程方案/00-使用说明.md", "课程方案/习题验收.md",
         "tools/web-inbox/cli.py", "tools/web-inbox/wb/config.py", "tools/web-inbox/SKILL.md",
         "automations/daily-web-inbox.md", "automations/weekly-review.md", "复习/README.md",
@@ -96,6 +97,7 @@ def main():
     check((skills / "add-book" / "SKILL.md").is_file(), "装了 add-book skill")
     check((skills / "web-question-inbox" / "SKILL.md").is_file(), "装了 web-question-inbox skill")
     check((skills / "weekly-review" / "SKILL.md").is_file(), "装了 weekly-review skill")
+    check((skills / "diagram-design" / "SKILL.md").is_file(), "装了 diagram-design skill")
     check(".web-inbox/" in (ws / ".gitignore").read_text(encoding="utf-8"), ".gitignore 忽略 .web-inbox/")
     check("自学工作区规矩" in (ws / "AGENTS.md").read_text(encoding="utf-8"), "AGENTS.md 内容可读")
 
@@ -113,6 +115,9 @@ def main():
     r = run([PY, str(ws / "tools" / "web-inbox" / "cli.py"), "courses"], cwd=ws)
     courses = json.loads(r.stdout)["courses"]
     check(any(c["course"] == "微积分" and c["exists"] for c in courses), "web-inbox 自动发现科目 微积分")
+    r = run([PY, str(ws / "tools" / "reminders.py"), "check", "--json"], cwd=ws)
+    rem = json.loads(r.stdout)
+    check("daily" in rem and "weekly" in rem, "reminders.py check 输出 JSON")
     r = run([PY, str(ws / "tools" / "course_profile.py"), "list"], cwd=ws)
     check("习题验收" in r.stdout and "课件为主" in r.stdout, "course_profile list 列出方案")
     r = run([PY, str(ws / "tools" / "course_profile.py"), "apply", "微积分", "习题验收", "课件为主"], cwd=ws)
@@ -151,10 +156,12 @@ def main():
     map_out = ws / "图" / "节前地图-1.1.html"
     r = run([PY, str(ws / "tools" / "make_section_map.py"), "--json", str(SECTION_MAP_JSON), "--out", str(map_out), "--no-png"], cwd=ws)
     check(map_out.is_file() and "<svg" in map_out.read_text(encoding="utf-8"), "make_section_map 产出含 SVG 的 HTML")
+    check(Path(str(map_out)[:-5] + ".svg").is_file(), "make_section_map 同时写出 .svg（Obsidian 可嵌）")
     chap_out = ws / "图" / "第1章 思维导图.html"
     r = run([PY, str(ws / "tools" / "make_chapter_map.py"), "--json", str(CHAPTER_MAP_JSON), "--out", str(chap_out), "--no-png"], cwd=ws)
     check(chap_out.is_file() and "<svg" in chap_out.read_text(encoding="utf-8"), "make_chapter_map 产出含 SVG 的 HTML")
     check("定义" in chap_out.read_text(encoding="utf-8") and "单调性" in chap_out.read_text(encoding="utf-8"), "make_chapter_map 支持嵌套分组（层级树）")
+    check(Path(str(chap_out)[:-5] + ".svg").is_file(), "make_chapter_map 同时写出 .svg")
 
     # 6. idempotent bootstrap
     print("\n[6] 再 bootstrap 一次（不覆盖已有文件）")
