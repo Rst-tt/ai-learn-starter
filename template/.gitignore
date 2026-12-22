@@ -1,6 +1,8 @@
 # 用户自己的教材、页图不进 git
 *.pdf
 pages/
+# 网页提问的后台原件、账本和识别缓存（含私人会话）不进 git
+.web-inbox/
 __pycache__/
 *.pyc
 *.pyo

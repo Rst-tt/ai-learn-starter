@@ -83,6 +83,8 @@ def main():
         "进度.md", "主干台账.md", "问题清单.md",
         "tools/books.py", "tools/pdfpages.py", "tools/pdfcrop.py",
         "tools/make_section_map.py", "tools/make_chapter_map.py",
+        "tools/web-inbox/cli.py", "tools/web-inbox/wb/config.py", "tools/web-inbox/SKILL.md",
+        "automations/daily-web-inbox.md", "automations/weekly-review.md", "复习/README.md",
         "assets/节笔记模板.md", "assets/导图卡片模板.md",
         "assets/科目模板/00 首页.md", "books/README.md",
     ]
@@ -91,6 +93,9 @@ def main():
     check((ws / "笔记库").is_dir(), "工作区有 笔记库/")
     check((skills / "study-tutor" / "SKILL.md").is_file(), "装了 study-tutor skill")
     check((skills / "add-book" / "SKILL.md").is_file(), "装了 add-book skill")
+    check((skills / "web-question-inbox" / "SKILL.md").is_file(), "装了 web-question-inbox skill")
+    check((skills / "weekly-review" / "SKILL.md").is_file(), "装了 weekly-review skill")
+    check(".web-inbox/" in (ws / ".gitignore").read_text(encoding="utf-8"), ".gitignore 忽略 .web-inbox/")
     check("自学工作区规矩" in (ws / "AGENTS.md").read_text(encoding="utf-8"), "AGENTS.md 内容可读")
 
     # 2. add book
@@ -104,6 +109,9 @@ def main():
     check((ws / "笔记库" / "微积分" / "00 首页.md").is_file(), "建了 笔记库/微积分/00 首页.md")
     card = ws / "书籍" / "微积分" / "demo.md"
     check(card.is_file() and "<待填>" in card.read_text(encoding="utf-8"), "生成书卡占位（含待填）")
+    r = run([PY, str(ws / "tools" / "web-inbox" / "cli.py"), "courses"], cwd=ws)
+    courses = json.loads(r.stdout)["courses"]
+    check(any(c["course"] == "微积分" and c["exists"] for c in courses), "web-inbox 自动发现科目 微积分")
     r = run([PY, str(ws / "tools" / "books.py"), "ready", "demo"], cwd=ws, expect=1)
     check("占位符" in (r.stdout + r.stderr), "书卡没填时 ready 被拦")
 
@@ -146,6 +154,11 @@ def main():
     after = (ws / "AGENTS.md").read_text(encoding="utf-8")
     check("<!-- keep-me -->" in after, "默认不覆盖用户改过的 AGENTS.md")
     check("跳过" in r.stdout, "第二次 bootstrap 报告跳过")
+
+    # 7. web-inbox unit tests
+    print("\n[7] web-inbox 单元测试")
+    r = run([PY, "-m", "unittest", "discover", "-s", "tests"], cwd=ws / "tools" / "web-inbox")
+    check(r.returncode == 0 and "OK" in (r.stderr + r.stdout), "web-inbox 单元测试通过")
 
     print("\n" + "=" * 60)
     print("检查 %d 项，失败 %d 项" % (checks, len(failures)))

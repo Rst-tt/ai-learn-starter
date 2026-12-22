@@ -9,7 +9,7 @@
 
 做的事：
   1) 把 template/ 复制成你的工作区（已存在的文件默认不覆盖）
-  2) 把 skills/study-tutor、skills/add-book 装到检测到的客户端 skills 目录
+  2) 把 skills/ 下的四个技能（study-tutor、add-book、web-question-inbox、weekly-review）装到检测到的客户端 skills 目录
      （DSH: $DSH_HOME/skills 或 ~/.dsh/skills；Claude Code: ~/.claude/skills；Codex: ~/.codex/skills）
   3) 打印下一步
 
@@ -48,7 +48,21 @@ def env_report():
             print(f"  {name:<12} 找到：{base}")
     else:
         print("  没检测到 DSH / Claude Code / Codex。工作区仍可用，客户端里手动读 AGENTS.md 即可。")
+    # 可选依赖：网页提问整理用的 web-access
+    wa = _find_web_access()
+    print("  web-access  " + (f"找到：{wa}" if wa else "没找到（每晚整理网页提问需要它；没有也不影响讲课）"))
     return clients
+
+
+def _find_web_access():
+    home = Path.home()
+    bases = [Path(os.environ["DSH_HOME"]).expanduser() / "skills" if os.environ.get("DSH_HOME") else home / ".dsh" / "skills"]
+    bases += [home / ".dsh" / "skills", home / ".claude" / "skills", home / ".codex" / "skills"]
+    for base in bases:
+        p = base / "web-access"
+        if (p / "scripts" / "check-deps.mjs").is_file() or (p / "SKILL.md").is_file():
+            return str(p)
+    return None
 
 
 def detect_clients():
@@ -101,7 +115,7 @@ def install_skills(targets, force=False):
         except OSError as exc:
             print(f"  ! {name}: 建不了 {skills_dir}：{exc}")
             continue
-        for skill in ("study-tutor", "add-book"):
+        for skill in ("study-tutor", "add-book", "web-question-inbox", "weekly-review"):
             src = SKILLS / skill
             if not src.is_dir():
                 print(f"  ! 缺 skill：{src}")
@@ -164,7 +178,7 @@ def main():
     print("  4) 等 AI 说「登记好了」后，说：开始讲第 1 章")
     print("  5) 装好 Obsidian 后，打开 笔记库/<科目> 这个文件夹（加书时会自动建）")
     print("\n看完整用法：README.md 和 工作区里的 工作流.md")
-    print("（本安装器不会创建定时任务；v0.1 也没有每晚整理 / 每周复习自动化。）")
+    print("（本安装器不会创建任何定时任务；每晚整理 / 每周复盘的提醒模板在 automations/，想建再让 DSH 建。）")
 
 
 if __name__ == "__main__":
