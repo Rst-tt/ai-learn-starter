@@ -25,6 +25,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 REGISTRY = ROOT / "books.json"
+LIBS = HERE / "libs"
+if LIBS.is_dir() and str(LIBS) not in sys.path:
+    sys.path.insert(0, str(LIBS))  # 模板自带 pypdf / Pillow，装了系统包也兼容
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

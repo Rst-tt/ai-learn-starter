@@ -1,3 +1,5 @@
+# 核心依赖 pypdf + Pillow 已随模板附带在 template/tools/libs/ 下（无需 pip 也能跑）。
+# 这里是为了想在系统 Python 里装依赖的人准备的。
 pypdf>=5
 pillow>=10
 

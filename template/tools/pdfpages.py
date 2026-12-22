@@ -33,6 +33,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+_LIBS = os.path.join(HERE, "libs")
+if os.path.isdir(_LIBS) and _LIBS not in sys.path:
+    sys.path.insert(0, _LIBS)  # 模板自带 pypdf / Pillow；系统里 pip 装过也能用
 
 IMG_TAG = re.compile(rb"/Subtype\s*/Image")
 NUM = re.compile(rb"/(Width|Height)\s+(\d+)")

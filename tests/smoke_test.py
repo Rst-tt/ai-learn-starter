@@ -20,6 +20,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LIBDIR = ROOT / "template" / "tools" / "libs"
+if LIBDIR.is_dir() and str(LIBDIR) not in sys.path:
+    sys.path.insert(0, str(LIBDIR))
+
 PY = sys.executable
 DEMO_PDF = ROOT / "examples" / "demo-book" / "微积分小讲义.pdf"
 DEMO_CARD = ROOT / "examples" / "demo-book" / "示例书卡-demo.md"

@@ -26,6 +26,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "template"
 SKILLS = HERE / "skills"
+_LIBS = TEMPLATE / "tools" / "libs"
+if _LIBS.is_dir() and str(_LIBS) not in sys.path:
+    sys.path.insert(0, str(_LIBS))  # 模板自带 pypdf / Pillow，环境检查用得上
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -151,7 +154,7 @@ def main():
             print("  （装完请重开客户端，让 skills 重新加载）")
 
     print("\n下一步")
-    print("  1) 缺依赖的话，在本仓库目录跑一次：pip install -r requirements.txt")
+    print("  1) 依赖已随模板附带（tools/libs 里的 pypdf + Pillow），一般可直接用")
     print(f"  2) 用 AI 客户端打开这个工作区：{root}")
     print(f"       DSH：把工作区切到这个目录     Claude Code / Codex：cd 进去再启动 claude / codex")
     print("  3) 把一本教材 PDF 放进 books/，对 AI 说：加书：books/xxx.pdf")

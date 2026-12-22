@@ -32,19 +32,20 @@
 ## 快速开始（约 5 分钟）
 
 需要：Python 3.9+、一个 AI 客户端（DSH / Claude Code / Codex 任一）、可选 Obsidian（看笔记）。
+**pypdf 和 Pillow 已随模板附带**（在 `template/tools/libs/`），通常不用先 `pip install`。
 
 ```powershell
 # 1. 下载（或直接点 GitHub 的 Download ZIP 解压）
 git clone https://github.com/Rst-tt/ai-learn-starter
 cd ai-learn-starter
 
-# 2. 装依赖（pypdf + pillow）
-pip install -r requirements.txt
-
-# 3. 建工作区（路径换成你想放的）
+# 2. 建工作区（路径换成你想放的）
 python bootstrap.py --root "E:\study"
 # macOS：python3 bootstrap.py --root ~/study
 ```
+
+> 想在系统 Python 里自己装依赖（可选）：`pip install -r requirements.txt`。
+> 想导出节前地图/导图的 PNG（可选）：`pip install playwright && playwright install chromium`。
 
 `bootstrap.py` 会：
 
@@ -107,7 +108,7 @@ AI（按 AGENTS.md + 授课协议.md）：读目录 → 节前地图 → 边搬�
 ai-learn-starter/
 ├─ README.md              ← 你正在看的
 ├─ LICENSE                MIT
-├─ requirements.txt       pypdf + pillow
+├─ requirements.txt       可选：想在系统 Python 里装 pypdf + pillow 时用
 ├─ bootstrap.py           一条命令建工作区 + 装 skills
 ├─ docs/
 │  ├─ 计划书-v0.1.md       v0.1 的范围与验收
@@ -119,6 +120,7 @@ ai-learn-starter/
 │  ├─ AGENTS.md  CLAUDE.md  授课协议.md  加书指南.md  工作流.md
 │  ├─ 进度.md  主干台账.md  问题清单.md
 │  ├─ tools/  books.py  pdfpages.py  pdfcrop.py  make_section_map.py  make_chapter_map.py
+│  │  └─ libs/  随模板附带的 pypdf 7.2 + Pillow 13（不用 pip 也能跑）
 │  ├─ assets/ 节笔记模板.md  导图卡片模板.md  科目模板/
 │  ├─ books/  ← 教材 PDF 放这里
 │  └─ .gitignore
@@ -156,8 +158,7 @@ python tools/make_section_map.py --json 图/节前地图-1.1.json --out 图/节�
 
 ## 环境与已知限制（v0.1）
 
-- **Python 3.9+**；`pip install -r requirements.txt` 装 `pypdf` 和 `pillow`。
-  - 内嵌 JPEG 的扫描件切页不依赖它们也可以，但 `books.py` 看页数/文字层、`pdfcrop.py` 裁图、CCITT 扫描件需要它们。
+- **Python 3.9+**。核心依赖 `pypdf`（7.2.0）和 `Pillow`（13.0.0）已随模板附带在 `template/tools/libs/`，复制到工作区后脚本会自动找到它们。想用系统环境也可以 `pip install -r requirements.txt`。
 - **扫描书靠视觉模型看页图**：你的 AI 客户端选的模型要能看图。纯文字 PDF 走 `--text`，不需要看图。
 - **节前地图 / 章末导图的 PNG** 需要可选的 `playwright`（`pip install playwright && playwright install chromium`）。没装时脚本会输出 HTML；AI 会先用文字版/HTML 讲，并说明待补。
 - **Windows 已实测**（Python 3.13）。**macOS 按跨平台写，未实机验证**——遇到问题请开 issue。
