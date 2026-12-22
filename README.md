@@ -2,14 +2,14 @@
 
 **把 AI 变成你的私教：丢一本教材 PDF 进去，它按一套固定教法讲、出题、验收，把笔记和进度写进 Obsidian。**
 
-> 当前版本：**v0.2**（核心闭环 + 每晚整理网页提问 + 每周复盘）
+> 当前版本：**v0.3**（核心闭环 + 每晚整理网页提问 + 每周复盘 + 分科方案）
 > 作者：[Rst-tt](https://github.com/Rst-tt) · MIT License · 中文
 
 这不是「AI 帮你总结教材」。它是一套**会坚持教到底**的家教规矩：书上的内容一点不少地搬，一碰到抽象处就当场讲人话；先做题再给答案；学没学完由验收说了算；每节课的笔记和进度都留在你自己的电脑里。
 
 ---
 
-## v0.2 能做什么
+## v0.3 能做什么
 
 - ✅ 一条命令建好一个同款**自学工作区**（Windows / macOS 的 Python 3.9+）
 - ✅ 装到 **DSH、Claude Code、Codex**（也可以只靠工作区里的 `AGENTS.md` / `CLAUDE.md`，不装技能）
@@ -18,6 +18,8 @@
 - ✅ **验收**：一次出 3–5 题（默认），或按科目约定用教材课后原题验收
 - ✅ **写盘**：`进度.md`、`主干台账.md`、该节笔记、`00 首页.md` 一起更新
 - ✅ **章末串联**：800–1200 字因果链 + 知识点导图三件套 + 学生复述
+- ✅ **导图硬标准**：层级树（类别 → 子类 → 叶子）、宁多勿合并、叶子中英对照、每个叶子一个可考点
+- ✅ **分科方案**（v0.3，可选）：习题验收 / 冲刺提炼 / 语言产出 / 课件为主 / 题单驱动 / 只复习；按科目启用，可叠加
 - ✅ **每晚整理网页提问**（v0.2，可选模块）：把 DeepSeek / 千问里问过的课程问题，整理成各科 `网页提问/` 的知识点与题目笔记
 - ✅ **每周复盘**（v0.2）：读进度和台账，出「本周复习单 + 3–5 道自测题」，答完批改并记录
 - ✅ **定时提醒模板**（v0.2）：给 DSH 用的每天 22:00 / 每周日 20:00 提示词（**不会自动创建**，见 `automations/`）
@@ -29,6 +31,7 @@
 - ⏳ macOS 实机验证（代码按跨平台写，本轮只在 Windows 上验收）
 - ⏳ 网页提问的手动投递入口 / DeepSeek、千问之外的站点
 - ⏳ 英文 README
+- ⏳ 更多分科方案（欢迎 PR）
 
 ---
 
@@ -82,7 +85,7 @@ python bootstrap.py --root "E:\study"
 
 > **不加 skill 也能用**：工作区里的 `AGENTS.md` / `CLAUDE.md` 会告诉 AI 先读 `授课协议.md` 和 `进度.md`。技能只是让它更容易被触发。
 
-### v0.2 新功能怎么用（可选）
+### 每晚整理、每周复盘（可选）
 
 **每晚整理网页提问**
 
@@ -109,6 +112,31 @@ AI 读 `进度.md`、`主干台账.md`，给你「本周学完的节 / 到期复
 **定时提醒（只有 DSH 能自动）**
 
 `automations/` 里有两个提示词模板：`daily-web-inbox.md`（每天 22:00 提醒整理）和 `weekly-review.md`（每周日 20:00 提醒复习）。它们**不会自动创建**——想建就在工作区对 DSH 说（具体话术见 `automations/README.md`）。Claude Code / Codex 没有内建定时任务，请到点自己说「整理提问」/「周复盘」。
+
+### 分科方案（v0.3，可选）
+
+默认按 `授课协议.md` 的标准流程。有的课特殊，可以给那门课**启用一个方案**：
+
+```bash
+python tools/course_profile.py list
+python tools/course_profile.py apply 微积分 习题验收
+python tools/course_profile.py apply 微积分 课件为主 习题验收   # 可叠加
+python tools/course_profile.py status 微积分
+python tools/course_profile.py remove 微积分 习题验收
+```
+
+也可以直接对 AI 说「给微积分启用习题验收方案」。
+
+| 方案 | 适合 |
+|---|---|
+| `习题验收` | 有课后习题的数学 / 物理：原题全做对才算学完 |
+| `冲刺提炼` | 考前时间少：高频考点 + 易错 + 自测 |
+| `语言产出` | 英语等语言课：功能句 + 翻译 / 改写 / 填空 |
+| `课件为主` | 老师课件是主线：按课件页号讲，教材只补漏 |
+| `题单驱动` | 算法 / 编程备考：题单主线，学生自己写代码 |
+| `只复习` | 已学完的课：不排新课、不布置验收、不改进度 |
+
+方案写到 `笔记库/<科目>/课程方案/`；每次开课 AI 会先读它，和 `授课协议.md` 冲突时以方案为准。详见 `课程方案/00-使用说明.md`。**没有启用 = 标准流程。**
 
 ### 我只有普通 AI 聊天窗口，没有这些客户端？
 
@@ -144,6 +172,7 @@ ai-learn-starter/
 ├─ docs/
 │  ├─ 计划书-v0.1.md       v0.1 的范围与验收
 │  ├─ 计划书-v0.2.md       v0.2 的范围与验收
+│  ├─ 计划书-v0.3.md       v0.3：导图硬标准 + 分科方案
 │  └─ ROADMAP.md           接下来要做的
 ├─ skills/
 │  ├─ study-tutor/SKILL.md
@@ -154,15 +183,16 @@ ai-learn-starter/
 ├─ template/              → 被复制进你的工作区
 │  ├─ AGENTS.md  CLAUDE.md  授课协议.md  加书指南.md  工作流.md
 │  ├─ 进度.md  主干台账.md  问题清单.md
-│  ├─ tools/  books.py  pdfpages.py  pdfcrop.py  make_section_map.py  make_chapter_map.py
+│  ├─ tools/  books.py  pdfpages.py  pdfcrop.py  course_profile.py  make_section_map.py  make_chapter_map.py
 │  │  ├─ libs/  随模板附带的 pypdf 7.2 + Pillow 13（不用 pip 也能跑）
 │  │  └─ web-inbox/  每晚整理网页提问的脚本 + 说明
+│  ├─ 课程方案/          可选的 6 个分科方案（习题验收 / 冲刺提炼 / 语言产出 / 课件为主 / 题单驱动 / 只复习）
 │  ├─ automations/        提醒模板（复制进工作区）
 │  ├─ 复习/              周复盘记录放这里
 │  ├─ assets/ 节笔记模板.md  导图卡片模板.md  科目模板/
 │  ├─ books/  ← 教材 PDF 放这里
 │  └─ .gitignore
-├─ examples/demo-book/    自写演示讲义《微积分小讲义》+ 书卡样例 + 节前地图 JSON
+├─ examples/demo-book/    自写演示讲义《微积分小讲义》+ 书卡样例 + 节前地图 / 章末导图 JSON
 └─ tests/smoke_test.py    端到端冒烟测试
 ```
 
@@ -190,6 +220,11 @@ python tools/pdfpages.py --book <id> --range 3-8 --out pages/1.1
 python tools/pdfpages.py --book <id> --text --range 1-12 --out pages/toc.txt
 python tools/pdfcrop.py --book <id> --page 12 --box 10,20,90,60 --out 图/图1.1.png --scale 2 --trim
 python tools/make_section_map.py --json 图/节前地图-1.1.json --out 图/节前地图-1.1.html --scale 2
+python tools/make_chapter_map.py --json 图/第1章.json --out 图/第1章导图.html --scale 2
+
+# 分科方案
+python tools/course_profile.py list
+python tools/course_profile.py apply 微积分 习题验收
 
 # 网页提问
 python tools/web-inbox/cli.py courses
@@ -198,16 +233,30 @@ python tools/web-inbox/cli.py doctor
 
 多数时候**不用你敲命令**——直接跟 AI 说就行。
 
-## 环境与已知限制（v0.2）
+## 依赖一览（哪些要另外装）
 
-- **Python 3.9+**。核心依赖 `pypdf`（7.2.0）和 `Pillow`（13.0.0）已随模板附带在 `template/tools/libs/`，复制到工作区后脚本会自动找到它们。想用系统环境也可以 `pip install -r requirements.txt`。
-- **扫描书靠视觉模型看页图**：你的 AI 客户端选的模型要能看图。纯文字 PDF 走 `--text`，不需要看图。
-- **节前地图 / 章末导图的 PNG** 需要可选的 `playwright`（`pip install playwright && playwright install chromium`）。没装时脚本会输出 HTML；AI 会先用文字版/HTML 讲，并说明待补。
-- **每晚整理网页提问**：目前只支持 Windows + Edge；需要 [`web-access`](https://github.com/eze-is/web-access) 技能和 Node.js 22+；只适配 DeepSeek / 千问，网站改版可能失效。登录失效 / 验证码会停下来让你处理。
-- **每周复盘**是读工作区里已有的记录；记录少它就说得少；不改 `进度.md`。定时提醒只有 DSH 能做，而且要你手动创建。
-- **照片自动转正**（`orient-setup`）是可选的，需要 Python 3.12 + 联网装 RapidOCR；不装也能用，只是横 / 倒的题目图保持原样。
+| 东西 | 什么时候需要 | 怎么来 |
+|---|---|---|
+| Python 3.9+ | 所有功能 | 你自己装 |
+| pypdf 7.2 + Pillow 13 | 加书看页数 / 文字层、裁图 | **模板自带**：`template/tools/libs/`，不用 pip |
+| Obsidian | 看笔记（可选） | 你自己装；不装也能用，只是只能看 Markdown 文件 |
+| AI 客户端：DSH / Claude Code / Codex 任一 | 所有功能 | 你自己装 |
+| 能看图的模型 | 扫描书（没有文字层） | 你在客户端里选；纯文字 PDF 走 `--text`，不需要看图 |
+| Playwright + Chromium | 节前地图 / 章末导图**导出 PNG**（可选） | `pip install playwright && playwright install chromium`；不装只有 HTML |
+| [`web-access`](https://github.com/eze-is/web-access) 技能 + Node.js 22+ + Edge 登录 | **每晚整理网页提问** | 另装 web-access；不装时 `doctor` 会报 cdp_error，其他功能不受影响 |
+| DSH automation | 每天 22:00 / 每周日 20:00 **自动提醒**（可选） | 你让 DSH 建（模板在 `automations/`）；Claude Code / Codex 没有内建定时 |
+| `diagram-design` / `seecode` 等绘图技能 | 可选：更好看的示意图 | **不随本仓库附带**；不装不影响主流程 |
+| `orient-setup`（Pillow + RapidOCR，Python 3.12） | 可选：自动转正横 / 倒的题目照片 | 不装也能整理，只是不旋转图片 |
+
+**没有自带的东西：** 这不是一个内置模型的产品——它把规则和工具交给你已有的 AI 客户端；教材、笔记、定时任务都不在仓库里。
+
+## 环境与已知限制（v0.3）
+
 - **Windows 已实测**（Python 3.13），**macOS 按跨平台写，未实机验证**——遇到问题请开 issue。
-- 还没做：口播视频、网页提问的手动投递 / 更多站点。
+- **每晚整理网页提问**目前只支持 Windows + Edge；只适配 DeepSeek / 千问，网站改版可能失效；登录失效 / 验证码会停下来让你处理。
+- **每周复盘**是读工作区里已有的记录；记录少它就说得少；不改 `进度.md`。定时提醒只有 DSH 能做，而且要你手动创建。
+- **分科方案**只是规则模板，不是新软件；它覆盖默认流程，但不能违反底线（不替学生做题、不编内容）。
+- 还没做：口播视频、网页提问的手动投递 / 更多站点、更多分科方案。
 - 请只使用你有权使用的教材：仓库不含任何教材扫描件；你的 `books/` 与 `pages/` 不会进 git（`.gitignore` 已忽略）。
 - 规则是从真实自学里长出来的：不合你的习惯就改 `授课协议.md`，那是你的家教。
 

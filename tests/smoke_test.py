@@ -83,6 +83,7 @@ def main():
         "进度.md", "主干台账.md", "问题清单.md",
         "tools/books.py", "tools/pdfpages.py", "tools/pdfcrop.py",
         "tools/make_section_map.py", "tools/make_chapter_map.py",
+        "tools/course_profile.py", "课程方案/00-使用说明.md", "课程方案/习题验收.md",
         "tools/web-inbox/cli.py", "tools/web-inbox/wb/config.py", "tools/web-inbox/SKILL.md",
         "automations/daily-web-inbox.md", "automations/weekly-review.md", "复习/README.md",
         "assets/节笔记模板.md", "assets/导图卡片模板.md",
@@ -112,6 +113,15 @@ def main():
     r = run([PY, str(ws / "tools" / "web-inbox" / "cli.py"), "courses"], cwd=ws)
     courses = json.loads(r.stdout)["courses"]
     check(any(c["course"] == "微积分" and c["exists"] for c in courses), "web-inbox 自动发现科目 微积分")
+    r = run([PY, str(ws / "tools" / "course_profile.py"), "list"], cwd=ws)
+    check("习题验收" in r.stdout and "课件为主" in r.stdout, "course_profile list 列出方案")
+    r = run([PY, str(ws / "tools" / "course_profile.py"), "apply", "微积分", "习题验收", "课件为主"], cwd=ws)
+    plan_dir = ws / "笔记库" / "微积分" / "课程方案"
+    check((plan_dir / "习题验收.md").is_file() and (plan_dir / "课件为主.md").is_file(), "course_profile apply 写入两套方案")
+    r = run([PY, str(ws / "tools" / "course_profile.py"), "status", "微积分"], cwd=ws)
+    check("习题验收" in r.stdout and "课件为主" in r.stdout, "course_profile status 列出已启用方案")
+    r = run([PY, str(ws / "tools" / "course_profile.py"), "remove", "微积分", "--all"], cwd=ws)
+    check(not plan_dir.exists(), "course_profile remove --all 清掉方案")
     r = run([PY, str(ws / "tools" / "books.py"), "ready", "demo"], cwd=ws, expect=1)
     check("占位符" in (r.stdout + r.stderr), "书卡没填时 ready 被拦")
 
@@ -144,6 +154,7 @@ def main():
     chap_out = ws / "图" / "第1章 思维导图.html"
     r = run([PY, str(ws / "tools" / "make_chapter_map.py"), "--json", str(CHAPTER_MAP_JSON), "--out", str(chap_out), "--no-png"], cwd=ws)
     check(chap_out.is_file() and "<svg" in chap_out.read_text(encoding="utf-8"), "make_chapter_map 产出含 SVG 的 HTML")
+    check("定义" in chap_out.read_text(encoding="utf-8") and "单调性" in chap_out.read_text(encoding="utf-8"), "make_chapter_map 支持嵌套分组（层级树）")
 
     # 6. idempotent bootstrap
     print("\n[6] 再 bootstrap 一次（不覆盖已有文件）")

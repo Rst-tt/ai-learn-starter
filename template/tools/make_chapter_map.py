@@ -10,13 +10,25 @@
       "slug": "ch26-map",
       "sections": [
         {"name": "26.1 黑体辐射与能量子", "pdf": "PDF 213-217",
-         "leaves": ["基尔霍夫定律 e/a=c(λ,T)：黑体吸收最强，同温辐射也最强", "..."]}
+         "leaves": ["基尔霍夫定律 e/a=c(λ,T)：黑体吸收最强，同温辐射也最强", "..."]},
+        {"name": "26.2 光电效应", "pdf": "PDF 218-224",
+         "groups": [
+           {"name": "实验现象", "leaves": ["截止频率", "饱和光电流", "..."]},
+           {"name": "为什么用波动说解释不了",
+            "groups": [{"name": "能量连续", "leaves": ["..."]}]}
+         ]}
       ]
     }
 
-质量线（脚本不管，你自己守）：
-  · 每节 5–9 个叶子，叶子必须是**可考的具体点**（定理/公式/实验/易错）；
-  · 禁止只写到节名，禁止"本节主要内容"这种空话。
+质量线（脚本不管，你自己守；详见 授课协议.md 第十节）：
+  · 导图必须是**层级树**：根 → 节 → 类别 → 子类 → 叶子，该分层就继续分；
+  · 同一父节点下不许把「类别」和「该类别的例子」并列压在同一层；
+  · 叶子 = 一个可单独默写 / 考查的点，中英对照（中文在前）；一条只写一个点；
+  · 禁止只写到节名，禁止"本节主要内容"这种空话；不许用省略号省内容。
+
+`sections[].leaves` 是平铺叶子；想分层就改用 `groups`：
+  {"groups": [{"name": "类别名", "leaves": ["...", "..."]},
+              {"name": "类别名", "groups": [{"name": "子类", "leaves": ["..."]}]}]}
 
 用法：
     python make_chapter_map.py --json ch26.json --out "…/第26章 思维导图.html" --scale 2
@@ -49,23 +61,52 @@ def text_width(text, size):
     return total * size
 
 
+def count_leaves(node):
+    if node.get("groups") is not None:
+        return sum(count_leaves(g) for g in node["groups"])
+    return len(node.get("leaves", []))
+
+
+def section_rows(sec):
+    """把一节摊成显示行 [('group'|'leaf', 文本, 深度)]；支持 groups 递归，兼容旧 leaves。"""
+    out = []
+
+    def walk(items, depth):
+        for item in items or []:
+            if isinstance(item, str):
+                out.append(("leaf", item, depth))
+            elif isinstance(item, dict):
+                out.append(("group", str(item.get("name", "分组")), depth))
+                if item.get("groups") is not None:
+                    walk(item["groups"], depth + 1)
+                elif item.get("leaves") is not None:
+                    walk(item["leaves"], depth + 1)
+
+    if sec.get("groups") is not None:
+        walk(sec["groups"], 0)
+    else:
+        walk(sec.get("leaves", []), 0)
+    return out
+
+
 def build(data):
     sections = data["sections"]
     rows, sec_pos = [], []
     y = TOP
     for sec in sections:
         first = y
-        for leaf in sec["leaves"]:
-            if text_width(leaf, 12) > TEXT_MAX:
-                print(f"  ! 文字可能溢出（{text_width(leaf, 12):.0f}px > {TEXT_MAX}）: {leaf}")
-            rows.append((leaf, y + LEAF_H // 2))
+        for kind, text, depth in section_rows(sec):
+            limit = TEXT_MAX - depth * 14
+            if text_width(text, 12) > limit:
+                print(f"  ! 文字可能溢出（{text_width(text, 12):.0f}px > {limit}）: {text}")
+            rows.append({"kind": kind, "text": text, "depth": depth, "y": y + LEAF_H // 2})
             y += LEAF_H + LEAF_GAP
         last = y - LEAF_GAP
         sec_pos.append((sec, (first + last) // 2, first, last))
         y += BAND_GAP
 
     total_h = y + PAD_BOTTOM
-    n_leaves = len(rows)
+    n_leaves = sum(1 for r in rows if r["kind"] == "leaf")
     root_cy = (sec_pos[0][1] + sec_pos[-1][1]) // 2
 
     title = data.get("title", "章末导图")
@@ -120,15 +161,23 @@ def build(data):
         a(f'        <line x1="{BUS1}" y1="{cy}" x2="292" y2="{cy}" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>')
         a(f'        <line x1="{292 + SEC_W}" y1="{cy}" x2="{BUS2}" y2="{cy}" stroke="#4f5d75" stroke-width="1"/>')
         a(f'        <line x1="{BUS2}" y1="{first}" x2="{BUS2}" y2="{last}" stroke="#4f5d75" stroke-width="1"/>')
-        for leaf, ly in rows:
-            if first <= ly <= last:
-                a(f'        <line x1="{BUS2}" y1="{ly}" x2="{BULLET_X}" y2="{ly}" stroke="#4f5d75" stroke-width="1"/>')
+        for r in rows:
+            if first <= r["y"] <= last and r["kind"] == "leaf":
+                bx = BULLET_X + r["depth"] * 14
+                a(f'        <line x1="{BUS2}" y1="{r["y"]}" x2="{bx}" y2="{r["y"]}" stroke="#4f5d75" stroke-width="1"/>')
 
-    # 叶子
-    for leaf, ly in rows:
-        a(f'        <circle cx="{BULLET_X}" cy="{ly}" r="2" fill="#4f5d75"/>')
-        a(f'        <text x="{TEXT_X}" y="{ly + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
-        a(f'              font-size="12" font-weight="400" fill="#2d3142">{leaf}</text>')
+    # 叶子与分组标题
+    for r in rows:
+        if r["kind"] == "leaf":
+            bx = BULLET_X + r["depth"] * 14
+            tx = TEXT_X + r["depth"] * 14
+            a(f'        <circle cx="{bx}" cy="{r["y"]}" r="2" fill="#4f5d75"/>')
+            a(f'        <text x="{tx}" y="{r["y"] + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
+            a(f'              font-size="12" font-weight="400" fill="#2d3142">{r["text"]}</text>')
+        else:
+            gx = BULLET_X + r["depth"] * 14
+            a(f'        <text x="{gx}" y="{r["y"] + 4}" font-family="\'Geist\', \'Noto Sans SC\', sans-serif"')
+            a(f'              font-size="12" font-weight="600" fill="#4f5d75">{r["text"]}</text>')
 
     # 节
     for sec, cy, first, last in sec_pos:
@@ -190,7 +239,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(html)
-    print(f"写了 {args.out}（高 {height}px，{sum(len(s['leaves']) for s in data['sections'])} 个知识点）")
+    print(f"写了 {args.out}（高 {height}px，{sum(count_leaves(s) for s in data['sections'])} 个知识点）")
 
     if not args.no_png:
         png = os.path.splitext(args.out)[0] + ".png"
